@@ -4,7 +4,7 @@
 <div class="head-row">
   <h1>PO {{ po.po_number }} {% with s=po.status %}{% include "_status.html" %}{% endwith %}</h1>
   <div class="actions">
-    {% if po.pdf_storage_key %}<a class="button" href="/pos/{{ po.id }}/pdf" target="_blank" rel="noopener">📄 Open original PDF</a>{% endif %}
+    {% if po.pdf_storage_key %}<a class="button" href="/pos/{{ po.id }}/pdf" target="_blank" rel="noopener">Open original PDF</a>{% endif %}
   </div>
 </div>
 
@@ -47,7 +47,7 @@
   {% set acted = false %}
   {% if own and user.is_creator and po.status in ['DRAFT', 'REJECTED'] %}
     <div class="actions">
-      <a class="button" href="/pos/{{ po.id }}/edit">✎ Edit</a>
+      <a class="button" href="/pos/{{ po.id }}/edit">Edit</a>
       <form method="post" action="/pos/{{ po.id }}/submit" class="inline">
         <button class="primary" {% if not can_submit %}disabled title="Fix the failed checks first"{% endif %}>{% if po.status == 'REJECTED' %}Resubmit{% else %}Submit{% endif %} for approval</button>
       </form>
@@ -56,11 +56,11 @@
   {% elif user.is_approver and po.status == 'SUBMITTED' and not own %}
     <div class="decide">
       <form method="post" action="/pos/{{ po.id }}/approve" class="inline">
-        <button class="primary approve">✓ Approve</button>
+        <button class="primary approve">Approve</button>
       </form>
       <form method="post" action="/pos/{{ po.id }}/reject" class="reject-form">
         <label>Reason for rejection *<textarea name="reason" required minlength="1" rows="2" placeholder="Explain what the creator must fix"></textarea></label>
-        <button class="danger">✗ Reject</button>
+        <button class="danger">Reject</button>
       </form>
     </div>
   {% elif user.is_approver and po.status == 'SUBMITTED' and own %}
@@ -81,7 +81,7 @@
     <tbody>
     {% for a in po.actions %}
       <tr><td class="muted">{{ ts(a.created_at) }}</td><td>{{ a.actor.username }}</td><td><b>{{ a.action }}</b></td>
-        <td>{% if a.from_status and a.from_status != a.to_status %}{{ a.from_status }} → {{ a.to_status }}{% elif a.to_status and not a.from_status %}→ {{ a.to_status }}{% endif %}</td>
+        <td>{% if a.from_status and a.from_status != a.to_status %}{{ a.from_status }} to {{ a.to_status }}{% elif a.to_status and not a.from_status %}{{ a.to_status }}{% endif %}</td>
         <td>{{ a.remark or '' }}</td></tr>
     {% endfor %}
     </tbody>

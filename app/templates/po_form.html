@@ -7,7 +7,7 @@
 <h1>{% if po %}Edit PO {{ po.po_number }} {% with s=po.status %}{% include "_status.html" %}{% endwith %}{% else %}New purchase order{% endif %}</h1>
 {% if po and po.status == 'REJECTED' %}
   {% set last_reject = po.actions|selectattr('action', 'equalto', 'REJECT')|list|last %}
-  {% if last_reject %}<div class="flash error">Rejected by {{ last_reject.actor.username }}: “{{ last_reject.remark }}”. Fix the PO below and submit it again.</div>{% endif %}
+  {% if last_reject %}<div class="flash error">Rejected by {{ last_reject.actor.username }}: "{{ last_reject.remark }}". Fix the PO below and submit it again.</div>{% endif %}
 {% endif %}
 
 {% if not po and not upload_token %}
@@ -24,13 +24,13 @@
 
 {% if extraction %}
   {% if extraction.readable %}
-  <div class="flash ok">📄 <b>{{ pdf_name }}</b>: {{ extraction.message }} <br><small>Extraction method: {{ method_label(extraction.method) }}</small></div>
+  <div class="flash ok"><b>{{ pdf_name }}</b>: {{ extraction.message }} <br><small>Extraction method: {{ method_label(extraction.method) }}</small></div>
   {% else %}
-  <div class="flash error">📄 <b>{{ pdf_name }}</b>: automatic extraction failed. {{ extraction.message }}<br><small>The PDF is still stored and will be attached to this PO.</small></div>
+  <div class="flash error"><b>{{ pdf_name }}</b>: automatic extraction failed. {{ extraction.message }}<br><small>The PDF is still stored and will be attached to this PO.</small></div>
   {% endif %}
   {% for w in extraction.warnings %}<div class="flash warn">{{ w }}</div>{% endfor %}
 {% elif pdf_name %}
-  <div class="flash ok">📄 Attached PDF: <b>{{ pdf_name }}</b></div>
+  <div class="flash ok">Attached PDF: <b>{{ pdf_name }}</b></div>
 {% endif %}
 
 {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
@@ -60,13 +60,13 @@
         <td class="{{ f('items.%d.quantity'|format(n)) }}"><input name="quantity" value="{{ it.quantity or '' }}" class="num">{{ msg('items.%d.quantity'|format(n)) }}</td>
         <td class="{{ f('items.%d.unit_price'|format(n)) }}"><input name="unit_price" value="{{ it.unit_price or '' }}" class="num">{{ msg('items.%d.unit_price'|format(n)) }}</td>
         <td class="{{ f('items.%d.line_total'|format(n)) }}"><input name="line_total" value="{{ it.line_total or '' }}" class="num" placeholder="auto">{{ msg('items.%d.line_total'|format(n)) }}</td>
-        <td><button type="button" class="link remove-row" title="Remove row">✕</button></td>
+        <td><button type="button" class="link remove-row" title="Remove row">Remove</button></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  <button type="button" class="button" id="add-row">+ Add line</button>
-  <p class="muted small">Amounts accept ₹1,00,000.00 · Rs. 100000 · INR 1,00,000 · 100,000. Dates: type the day and month and the hyphens are added for you. A blank line total is calculated as qty × unit price. Blank rows are ignored.</p>
+  <button type="button" class="button" id="add-row">Add line</button>
+  <p class="muted small">Amounts accept ₹1,00,000.00 · Rs. 100000 · INR 1,00,000 · 100,000. Dates: type the day and month and the hyphens are added for you. A blank line total is calculated as qty x unit price. Blank rows are ignored.</p>
 
   {% if checks %}<h3>Checks</h3>{% include "_checks.html" %}<p class="muted small">Checks are run again on the server when you save and when you submit. A PO with a failed check can be saved as a draft but not submitted.</p>{% endif %}
 

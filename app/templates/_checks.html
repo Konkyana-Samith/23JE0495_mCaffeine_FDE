@@ -2,7 +2,7 @@
 <ul class="checks">
   {% for c in checks %}
   <li class="check {{ c.status }}">
-    <b>{% if c.status == 'pass' %}✓ Passed{% elif c.status == 'fail' %}✗ Failed{% else %}! Line items not checked{% endif %}</b> — {{ c.message }}
+    <b>{% if c.status == 'pass' %}Passed{% elif c.status == 'fail' %}Failed{% else %}Not checked{% endif %}:</b> {{ c.message }}
   </li>
   {% endfor %}
 </ul>

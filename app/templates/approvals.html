@@ -13,7 +13,7 @@
     <td class="num">{{ inr(po.document_total_paise) }}</td>
     <td>{{ po.creator.username }}</td>
     <td class="muted">{{ ts(po.updated_at) }}</td>
-    <td>{% if po.created_by == user.id %}<span class="muted">Your PO – another approver must decide</span>{% else %}<a class="button" href="/pos/{{ po.id }}">Review</a>{% endif %}</td>
+    <td>{% if po.created_by == user.id %}<span class="muted">Your PO - another approver must decide</span>{% else %}<a class="button" href="/pos/{{ po.id }}">Review</a>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>

@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}PO Manager{% endblock %} · PEP Brands</title>
+  <title>{% block title %}PO Manager{% endblock %} - PEP Brands</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="/">PEP Brands · <span>PO Manager</span></a>
+  <a class="brand" href="/">PEP Brands <span>PO Manager</span></a>
   {% if user %}
   <nav>
     {% if user.is_creator %}<a href="/pos">My POs</a><a href="/pos/new">New PO</a>{% endif %}
     {% if user.is_approver %}<a href="/approvals">Approvals</a>{% endif %}
   </nav>
   <div class="who">
-    <span>{{ user.full_name }} <small>({{ user.username }} · {{ user.role_names|sort|join(' + ')|lower }})</small></span>
+    <span>{{ user.full_name }} <small>({{ user.username }}, {{ user.role_names|sort|join(' + ')|lower }})</small></span>
     <form method="post" action="/logout"><button class="link">Log out</button></form>
   </div>
   {% endif %}

@@ -19,8 +19,8 @@ METHOD_TEXT = "text_layer"
 METHOD_UNREADABLE = "unreadable_manual"
 METHOD_MANUAL = "manual"
 METHOD_LABELS = {
-    METHOD_TEXT: "Automatic – PDF text layer",
-    METHOD_UNREADABLE: "Manual entry – PDF text unreadable",
+    METHOD_TEXT: "Automatic (PDF text layer)",
+    METHOD_UNREADABLE: "Manual entry (PDF text unreadable)",
     METHOD_MANUAL: "Manual entry",
 }
 

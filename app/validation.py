@@ -164,13 +164,13 @@ def validate_po(raw: dict) -> ValidationResult:
                 bad.append(n)
                 r.checks.append(Check(
                     "line_maths", FAIL,
-                    f"Line {n + 1}: {it.quantity} × {format_inr(it.unit_price_paise)} = "
+                    f"Line {n + 1}: {it.quantity} x {format_inr(it.unit_price_paise)} = "
                     f"{format_inr(int(expected.quantize(Decimal('1'))))}, "
                     f"but line total is {format_inr(it.line_total_paise)}.",
                     f"items.{n}.line_total"))
         if not bad:
             r.checks.append(Check("line_maths", PASS,
-                                  "Every line total equals quantity × unit price (within ₹1)."))
+                                  "Every line total equals quantity x unit price (within ₹1)."))
         # Check: PO maths (sum of lines = document total, within ₹1)
         calc = clean.calculated_total_paise
         if abs(calc - doc_total) > TOLERANCE_PAISE:
