@@ -1,8 +1,8 @@
 # PEP Brands – Purchase Order Manager
 
-**Name:** `<FULL NAME>` · **Admission number:** `<ADMISSION NUMBER>`
+**Name:** Konkyana Samith · **Admission number:** 23JE0495
 **Live URL:** `<RENDER URL>` (free tier: the first request after idling can take 30–60 s)
-**Repository:** `<GITHUB URL>`
+**Repository:** https://github.com/Konkyana-Samith/23JE0495_mCaffeine_FDE
 **AI transcript:** [`/ai-session/`](ai-session/) · share link: `<SHARE LINK>`
 
 A small internal tool that replaces the inbox-and-spreadsheet PO process. Creators upload a PO PDF (or type it in), the app reads digital PDFs, checks the maths and duplicates, and an approver who did **not** create the PO approves it or rejects it with a reason. Every step is recorded.
