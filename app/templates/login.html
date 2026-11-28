@@ -1,13 +1,21 @@
 {% extends "base.html" %}{% block title %}Log in{% endblock %}
-{% block content %}
-<section class="card narrow">
-  <h1>Log in</h1>
-  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
-  <form method="post" action="/login">
-    <input type="hidden" name="next" value="{{ next }}">
-    <label>Username <input name="username" value="{{ username or '' }}" autocomplete="username" required autofocus></label>
-    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-    <button class="primary">Log in</button>
-  </form>
-</section>
+{% block body_class %}auth{% endblock %}
+{% block page %}
+<div class="auth-wrap">
+  <div class="auth-head">
+    <span class="brand-mark">PEP</span>
+    <h1>Purchase Order Manager</h1>
+    <p>Sign in with your PEP Brands account</p>
+  </div>
+  <div class="auth-card">
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label>Username <input name="username" value="{{ username or '' }}" autocomplete="username" required autofocus></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary">Log in</button>
+    </form>
+  </div>
+  <p class="auth-foot">PEP Brands Enterprise Engineering</p>
+</div>
 {% endblock %}

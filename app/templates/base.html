@@ -6,16 +6,18 @@
   <title>{% block title %}PO Manager{% endblock %} - PEP Brands</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+{% block page %}
 <header class="topbar">
-  <a class="brand" href="/">PEP Brands <span>PO Manager</span></a>
+  <a class="brand" href="/"><span class="brand-mark">PEP</span><span>PEP Brands<small>Purchase Orders</small></span></a>
   {% if user %}
+  {% set path = request.url.path %}
   <nav>
-    {% if user.is_creator %}<a href="/pos">My POs</a><a href="/pos/new">New PO</a>{% endif %}
-    {% if user.is_approver %}<a href="/approvals">Approvals</a>{% endif %}
+    {% if user.is_creator %}<a href="/pos" class="{{ 'active' if path == '/pos' }}">My POs</a><a href="/pos/new" class="{{ 'active' if path == '/pos/new' }}">New PO</a>{% endif %}
+    {% if user.is_approver %}<a href="/approvals" class="{{ 'active' if path == '/approvals' }}">Approvals</a>{% endif %}
   </nav>
   <div class="who">
-    <span>{{ user.full_name }} <small>({{ user.username }}, {{ user.role_names|sort|join(' + ')|lower }})</small></span>
+    <span>{{ user.full_name }} <span class="role">({{ user.username }}, {{ user.role_names|sort|join(' and ')|lower }})</span></span>
     <form method="post" action="/logout"><button class="link">Log out</button></form>
   </div>
   {% endif %}
@@ -24,5 +26,6 @@
   {% if flash %}<div class="flash {{ flash.kind }}">{{ flash.msg }}</div>{% endif %}
   {% block content %}{% endblock %}
 </main>
+{% endblock %}
 </body>
 </html>

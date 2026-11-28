@@ -20,7 +20,7 @@ These are demo credentials, seeded by `python -m app.seed` and stored only as bc
 
 ## What works
 
-- **Core A:** login/logout (bcrypt, signed session cookie); roles; `DRAFT → SUBMITTED → APPROVED / REJECTED → (edit) → SUBMITTED`; every rule enforced in `app/services.py` for both the HTML pages and the JSON API. Approve/reject is atomic (`UPDATE … WHERE status='SUBMITTED' AND created_by <> :me`), so two concurrent approvals cannot both succeed (tested with 6 parallel requests). Append-only action history (CREATE, EDIT, SUBMIT, APPROVE, REJECT, RESUBMIT), with a Postgres trigger that rejects any `UPDATE`/`DELETE` on `po_actions`.
+- **Core A:** login/logout (bcrypt, signed session cookie); roles; `DRAFT → SUBMITTED → APPROVED / REJECTED → (edit) → SUBMITTED`; every rule enforced in `app/services/workflow.py` for both the HTML pages and the JSON API. Approve/reject is atomic (`UPDATE … WHERE status='SUBMITTED' AND created_by <> :me`), so two concurrent approvals cannot both succeed (tested with 6 parallel requests). Append-only action history (CREATE, EDIT, SUBMIT, APPROVE, REJECT, RESUBMIT), with a Postgres trigger that rejects any `UPDATE`/`DELETE` on `po_actions`.
 - **Core B:** Render web service, Supabase Postgres, original PDFs in a **private** Supabase Storage bucket opened through 5-minute signed URLs, `/health` (runs `SELECT 1`; returns 503 if the database is unreachable), friendly error pages with a reference id (no stack traces), timestamped UTC logs to stdout, all secrets in environment variables.
 - **Part 1, Level 1 and Level 2:** both done for digital PDFs. The app reads the PO number, date, vendor and printed total, plus every line item (SKU, description, qty, unit price, line total, including descriptions that wrap onto a second line), into an editable review form. The extraction method is saved and shown.
 - **Checks (server-side, re-run on submit):** required fields; positive qty and price; qty × price = line total (±₹1); sum of lines = PO total (±₹1); "Line items not checked" when there are none; duplicate PO number blocked by a database `UNIQUE` constraint without revealing the owner. Failing fields are highlighted. A PO with a failed check can be saved as a draft but **cannot be submitted**.
@@ -42,11 +42,11 @@ These are demo credentials, seeded by `python -m app.seed` and stored only as bc
     │  HTTPS, signed session cookie (HttpOnly, Secure, SameSite=Lax)
     ▼
  Render web service: FastAPI + Uvicorn
-    ├─ SessionMiddleware → who is the user?            (app/security.py)
-    ├─ routes_web.py / routes_api.py → thin HTTP layer
-    ├─ services.py  → ALL permission + state rules     (single source of truth)
-    ├─ validation.py → maths / required / format checks
-    ├─ extraction.py → PyMuPDF text layer → fields + line items
+    ├─ SessionMiddleware → who is the user?            (app/core/security.py)
+    ├─ app/routes/web.py, api.py → thin HTTP layer
+    ├─ app/services/workflow.py → ALL permission + state rules
+    ├─ app/services/validation.py → maths / required / format checks
+    ├─ app/services/extraction.py → PyMuPDF text layer → fields + line items
     ├──────────────► Supabase Storage (private bucket "po-pdfs", signed URLs)
     └──────────────► Supabase Postgres (users, user_roles, purchase_orders,
                                         po_line_items, po_actions)
@@ -56,15 +56,15 @@ These are demo credentials, seeded by `python -m app.seed` and stored only as bc
 
 ## Access control: 401 / 403 / 404 and where checks live
 
-- **401:** any `/api/*` call without a valid session (`security.api_user`). HTML pages instead redirect to `/login` (`security.web_user`).
-- **404 for another creator's PO.** I chose 404 rather than 403 so IDs cannot be probed to learn which POs exist; a missing PO and a forbidden one give the same response. Visibility is decided in one function, `services._visible`: a PO's creator can see it, and an Approver can see any non-DRAFT PO. Drafts stay private to their creator.
+- **401:** any `/api/*` call without a valid session (`app/core/security.py: api_user`). HTML pages instead redirect to `/login` (`web_user`).
+- **404 for another creator's PO.** I chose 404 rather than 403 so IDs cannot be probed to learn which POs exist; a missing PO and a forbidden one give the same response. Visibility is decided in one function, `workflow._visible`: a PO's creator can see it, and an Approver can see any non-DRAFT PO. Drafts stay private to their creator.
 - **403:** the user can see the PO but may not do the action. Examples: a non-Approver tries to approve or reject; anyone tries to approve or reject a PO they created (including `lead1`); an Approver tries to edit contents; a user without the Creator role tries to create or upload.
 - **409:** wrong state, such as editing a SUBMITTED or APPROVED PO, a second approve or reject, or a duplicate PO number. **400:** rejection without a reason. **422:** validation failures, with `field_errors`.
-- Checks are in `app/services.py` (`get_po`, `_require_owner_editable`, `submit_po`, `decide_po`). The UI hides buttons only as a convenience. State-changing requests from another origin are refused (Origin check in `main.py`).
+- Checks are in `app/services/workflow.py` (`get_po`, `_require_owner_editable`, `submit_po`, `decide_po`). The UI hides buttons only as a convenience. State-changing requests from another origin are refused (Origin check in `app/main.py`).
 
 ## Readable vs unreadable PDFs, and OCR
 
-`extraction.assess_text` treats a PDF as **unreadable** if it has under 20 non-space characters (a scan), **or** if under 85 % of the characters are plain printable ASCII/₹, **or** if fewer than two PO vocabulary words appear ("purchase", "order", "total", "qty", "vendor", …). This catches sample 4, which has plenty of characters but no real words. Unreadable PDFs get a clear message and an empty form. Readable PDFs with missing fields get a warning for each missing field.
+`app/services/extraction.py: assess_text` treats a PDF as **unreadable** if it has under 20 non-space characters (a scan), **or** if under 85 % of the characters are plain printable ASCII/₹, **or** if fewer than two PO vocabulary words appear ("purchase", "order", "total", "qty", "vendor", …). This catches sample 4, which has plenty of characters but no real words. Unreadable PDFs get a clear message and an empty form. Readable PDFs with missing fields get a warning for each missing field.
 
 **OCR (not implemented):** I would rasterise each page at about 300 dpi with PyMuPDF (`page.get_pixmap`), deskew it, and run Tesseract (`pytesseract`, `eng`) or a hosted OCR API. The OCR text would then go through the same `extract_header` and `extract_items` and the same checks. OCR typically confuses O/0, l/1, `,`/`.` and drops ₹. The line-maths and total checks catch most numeric misreads, so OCR-sourced POs would be marked `ocr` and every field would need review. Render's free native runtime cannot `apt install tesseract`, so OCR would need a Docker deploy or an external OCR service.
 
@@ -94,6 +94,22 @@ For local work without Supabase Storage, set `STORAGE_BACKEND=memory` (files are
 **Environment variables:** `APP_ENV` (`production` on Render), `DATABASE_URL`, `SESSION_SECRET` (32+ chars; Render generates it), `STORAGE_BACKEND` (`supabase`), `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (service_role or `sb_secret_…`, server-side only), `SUPABASE_BUCKET` (`po-pdfs`). See `.env.example`; no real values are committed.
 
 **Database setup:** `app/init_db.py` is idempotent and runs on every deploy before the server starts (see `render.yaml`). It creates the tables (SQLAlchemy models in `app/models.py`), the unique and check constraints, the append-only trigger and RLS (which closes Supabase's auto-generated REST API on these tables), and the private bucket. I chose this over Alembic to keep the moving parts small; schema changes beyond additive ones would need Alembic.
+
+## Code layout
+
+```
+app/
+  main.py            app setup, middleware, error handlers, /health
+  models.py          SQLAlchemy tables
+  init_db.py         schema, append-only trigger, RLS, storage bucket
+  seed.py            demo users
+  core/              config, db engine, security (auth), errors, logging, templating
+  services/          workflow (rules), validation, parsing, extraction, storage, uploads
+  routes/            web.py (HTML pages), api.py (JSON API)
+  templates/, static/
+tests/               pytest suite (real Postgres)
+samples/             the four assignment PDFs
+```
 
 ## Key decisions and libraries
 

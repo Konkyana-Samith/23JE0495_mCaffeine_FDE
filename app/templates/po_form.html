@@ -30,7 +30,7 @@
   {% endif %}
   {% for w in extraction.warnings %}<div class="flash warn">{{ w }}</div>{% endfor %}
 {% elif pdf_name %}
-  <div class="flash ok">Attached PDF: <b>{{ pdf_name }}</b></div>
+  <div class="flash info">Attached PDF: <b>{{ pdf_name }}</b></div>
 {% endif %}
 
 {% if error %}<div class="flash error">{{ error }}</div>{% endif %}

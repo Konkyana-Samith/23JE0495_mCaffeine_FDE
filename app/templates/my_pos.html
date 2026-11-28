@@ -1,8 +1,15 @@
 {% extends "base.html" %}{% block title %}My POs{% endblock %}
 {% block content %}
 <div class="head-row"><h1>My purchase orders</h1><a class="button primary" href="/pos/new">New PO</a></div>
-{% if not pos %}<p class="muted">You have no purchase orders yet. Click <b>New PO</b> to upload a PDF or enter one by hand.</p>
+<div class="stats">
+  <div class="stat"><div class="n">{{ pos|selectattr('status', 'equalto', 'DRAFT')|list|length }}</div><div class="l">Drafts</div></div>
+  <div class="stat sky"><div class="n">{{ pos|selectattr('status', 'equalto', 'SUBMITTED')|list|length }}</div><div class="l">Waiting for approval</div></div>
+  <div class="stat green"><div class="n">{{ pos|selectattr('status', 'equalto', 'APPROVED')|list|length }}</div><div class="l">Approved</div></div>
+  <div class="stat red"><div class="n">{{ pos|selectattr('status', 'equalto', 'REJECTED')|list|length }}</div><div class="l">Rejected, needs changes</div></div>
+</div>
+{% if not pos %}<div class="card"><p class="muted">You have no purchase orders yet. Click <b>New PO</b> to upload a PDF or enter one by hand.</p></div>
 {% else %}
+<div class="card table-card">
 <table class="list">
   <thead><tr><th>PO number</th><th>Date</th><th>Vendor</th><th class="num">PO total</th><th>Status</th><th>Last updated</th></tr></thead>
   <tbody>
@@ -17,5 +24,6 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% endif %}
 {% endblock %}
