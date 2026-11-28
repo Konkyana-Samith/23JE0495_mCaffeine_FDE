@@ -41,10 +41,10 @@
   <input type="hidden" name="method" value="{{ method }}">
   <h2>{% if po %}PO details{% else %}2. Review the details{% endif %}</h2>
   <div class="grid4">
-    <label class="{{ f('po_number') }}">PO number *<input name="po_number" value="{{ values.po_number or '' }}" placeholder="PO-2026-001">{{ msg('po_number') }}</label>
-    <label class="{{ f('po_date') }}">PO date (DD-MM-YYYY) *<input name="po_date" value="{{ values.po_date or '' }}" placeholder="15-11-2026">{{ msg('po_date') }}</label>
-    <label class="{{ f('vendor_name') }}">Vendor name *<input name="vendor_name" value="{{ values.vendor_name or '' }}" placeholder="ABC Industries">{{ msg('vendor_name') }}</label>
-    <label class="{{ f('document_total') }}">PO total (as printed) *<input name="document_total" value="{{ values.document_total or '' }}" placeholder="₹1,24,500.00">{{ msg('document_total') }}</label>
+    <label class="{{ f('po_number') }}">PO number *<input name="po_number" value="{{ values.po_number or '' }}" placeholder="e.g. PO-2026-001">{{ msg('po_number') }}</label>
+    <label class="{{ f('po_date') }}">PO date (DD-MM-YYYY) *<input name="po_date" value="{{ values.po_date or '' }}" placeholder="DD-MM-YYYY">{{ msg('po_date') }}</label>
+    <label class="{{ f('vendor_name') }}">Vendor name *<input name="vendor_name" value="{{ values.vendor_name or '' }}" placeholder="Vendor as printed on the PO">{{ msg('vendor_name') }}</label>
+    <label class="{{ f('document_total') }}">PO total (as printed) *<input name="document_total" value="{{ values.document_total or '' }}" placeholder="Amount, e.g. ₹1,24,500.00">{{ msg('document_total') }}</label>
   </div>
 
   <h3>Line items</h3>
