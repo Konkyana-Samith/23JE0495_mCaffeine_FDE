@@ -30,6 +30,14 @@ APPEND_ONLY_SQL = [
       BEFORE UPDATE OR DELETE ON po_actions
       FOR EACH ROW EXECUTE FUNCTION po_actions_append_only();
     """,
+    # Supabase auto-exposes tables in `public` through its REST Data API to the
+    # anon/publishable key. Enabling RLS with no policies closes that door;
+    # this app connects as the table owner, which RLS does not restrict.
+    "ALTER TABLE users ENABLE ROW LEVEL SECURITY;",
+    "ALTER TABLE user_roles ENABLE ROW LEVEL SECURITY;",
+    "ALTER TABLE purchase_orders ENABLE ROW LEVEL SECURITY;",
+    "ALTER TABLE po_line_items ENABLE ROW LEVEL SECURITY;",
+    "ALTER TABLE po_actions ENABLE ROW LEVEL SECURITY;",
 ]
 
 

@@ -29,7 +29,11 @@ class SupabaseStorage:
     def __init__(self, url: str, key: str, bucket: str):
         self.base = f"{url}/storage/v1"
         self.bucket = bucket
-        self.headers = {"apikey": key, "Authorization": f"Bearer {key}"}
+        # New sb_secret_... keys are not JWTs: send them on `apikey` only.
+        # Legacy service_role keys are JWTs and also go in Authorization.
+        self.headers = {"apikey": key}
+        if key.startswith("eyJ"):
+            self.headers["Authorization"] = f"Bearer {key}"
 
     def _client(self) -> httpx.Client:
         return httpx.Client(timeout=20.0, headers=self.headers)
