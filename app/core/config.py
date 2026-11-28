@@ -1,16 +1,8 @@
-"""Application configuration, read only from environment variables.
-
-No secret has a default value. In production (APP_ENV=production) the app
-refuses to start if a required secret is missing, rather than silently falling
-back to something insecure.
-"""
 import os
 from dataclasses import dataclass
 
 
 def _normalise_db_url(url: str) -> str:
-    # Hosting providers hand out postgres:// or postgresql:// URLs; we use the
-    # psycopg (v3) driver explicitly.
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
     if url.startswith("postgresql://"):
@@ -23,7 +15,7 @@ class Settings:
     app_env: str
     database_url: str
     session_secret: str
-    storage_backend: str  # "supabase" (production) or "memory" (tests only)
+    storage_backend: str
     supabase_url: str
     supabase_service_key: str
     supabase_bucket: str

@@ -90,4 +90,4 @@ def test_positive_quantities_and_prices():
                                 "line_total": "0"}]))
     assert {"items.0.quantity", "items.0.unit_price", "items.0.line_total"} <= set(v.errors)
     assert v.checks == [] and not v.ok_to_save
-    assert FAIL  # imported for completeness
+    assert FAIL

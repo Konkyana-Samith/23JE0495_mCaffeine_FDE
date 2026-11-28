@@ -1,17 +1,10 @@
-"""Server-side PO validation. Used for every save and re-run on every submit,
-regardless of what the browser (or an API client) claims.
-
-Two levels:
-  * errors  -> block saving (missing/unparseable/non-positive values)
-  * checks  -> shown on the form and detail page; a FAILED check blocks submit.
-"""
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.services.parsing import format_inr, parse_date, parse_money_paise, parse_quantity
 
-TOLERANCE_PAISE = 100  # ₹1
+TOLERANCE_PAISE = 100
 
 PASS, FAIL, NOT_CHECKED = "pass", "fail", "not_checked"
 
@@ -115,8 +108,8 @@ def validate_po(raw: dict) -> ValidationResult:
         it = it or {}
         values = [_s(it.get(k)) for k in ("sku", "description", "quantity", "unit_price", "line_total")]
         if not any(values):
-            continue  # completely blank row in the form
-        n = len(items)  # index among kept rows, matches the re-rendered form
+            continue
+        n = len(items)
         sku, desc = values[0], " ".join(values[1].split())
         if not desc:
             r.errors[f"items.{n}.description"] = "Description is required."
@@ -143,7 +136,6 @@ def validate_po(raw: dict) -> ValidationResult:
             except ValueError:
                 r.errors[f"items.{n}.line_total"] = "Line total is not a valid amount."
         elif qty is not None and price is not None:
-            # Convenience for manual entry: a blank line total is computed.
             total = int((qty * price).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
         else:
             r.errors[f"items.{n}.line_total"] = "Line total is required."
@@ -155,7 +147,6 @@ def validate_po(raw: dict) -> ValidationResult:
     clean = CleanPO(po_number, po_date, vendor, doc_total, items)  # type: ignore[arg-type]
     r.clean = clean
 
-    # Check: line maths (qty x unit price = line total, within ₹1)
     if items:
         bad = []
         for n, it in enumerate(items):
@@ -171,7 +162,6 @@ def validate_po(raw: dict) -> ValidationResult:
         if not bad:
             r.checks.append(Check("line_maths", PASS,
                                   "Every line total equals quantity x unit price (within ₹1)."))
-        # Check: PO maths (sum of lines = document total, within ₹1)
         calc = clean.calculated_total_paise
         if abs(calc - doc_total) > TOLERANCE_PAISE:
             r.checks.append(Check(

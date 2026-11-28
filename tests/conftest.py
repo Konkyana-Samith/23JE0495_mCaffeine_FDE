@@ -1,5 +1,3 @@
-"""Tests run against a real PostgreSQL database (TEST_DATABASE_URL), never the
-production one, with the in-memory storage double."""
 import os
 
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL",
@@ -35,7 +33,6 @@ def _schema():
 
 @pytest.fixture(autouse=True)
 def _clean():
-    # TRUNCATE does not fire the row-level append-only trigger.
     with engine.begin() as c:
         c.execute(text("TRUNCATE po_actions, po_line_items, purchase_orders RESTART IDENTITY CASCADE"))
     yield

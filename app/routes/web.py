@@ -1,5 +1,3 @@
-"""Server-rendered HTML pages. They call the same services as the API, so the
-rules are identical; unauthenticated visitors are redirected to /login."""
 import logging
 from itertools import zip_longest
 
@@ -40,7 +38,6 @@ def home_for(user: User) -> str:
     return "/pos" if user.is_creator else "/approvals"
 
 
-# ---------------------------------------------------------------- auth pages
 @router.get("/")
 def index(request: Request, db: Session = Depends(get_db)):
     uid = request.session.get("uid")
@@ -74,7 +71,6 @@ def logout(request: Request):
     return go("/login")
 
 
-# ---------------------------------------------------------------- dashboards
 @router.get("/pos")
 def my_pos(request: Request, user: User = Depends(web_user), db: Session = Depends(get_db)):
     if not user.is_creator:
@@ -84,14 +80,13 @@ def my_pos(request: Request, user: User = Depends(web_user), db: Session = Depen
 
 @router.get("/approvals")
 def approvals(request: Request, user: User = Depends(web_user), db: Session = Depends(get_db)):
-    pending = services.list_for_approver(db, user)  # 403 for non-approvers
+    pending = services.list_for_approver(db, user)
     recent = list(db.execute(select(PurchaseOrder)
                              .where(PurchaseOrder.status.in_([APPROVED, REJECTED]))
                              .order_by(PurchaseOrder.updated_at.desc()).limit(15)).unique().scalars())
     return render(request, "approvals.html", {"user": user, "pending": pending, "recent": recent})
 
 
-# ---------------------------------------------------------------- create / edit
 def form_from_request(form) -> tuple[dict, list[dict]]:
     values = {k: (form.get(k) or "").strip() for k in
               ("po_number", "po_date", "vendor_name", "document_total")}
@@ -118,7 +113,7 @@ def form_ctx(user, values, items, **kw) -> dict:
            "checks": [], "method": METHOD_MANUAL}
     ctx.update(kw)
     if values.get("po_number") or items:
-        v = validate_po({**values, "items": items})  # live preview of the checks
+        v = validate_po({**values, "items": items})
         ctx["checks"] = v.checks
         merged = v.field_flags()
         merged.update(ctx["flags"])
@@ -198,7 +193,6 @@ async def edit_po_submit(po_id: int, request: Request, user: User = Depends(web_
     return go(f"/pos/{po.id}")
 
 
-# ---------------------------------------------------------------- detail + actions
 @router.get("/pos/{po_id}")
 def po_detail(po_id: int, request: Request, user: User = Depends(web_user), db: Session = Depends(get_db)):
     po = services.get_po(db, user, po_id)

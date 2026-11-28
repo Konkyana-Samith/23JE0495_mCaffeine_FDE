@@ -1,10 +1,3 @@
-"""PDF upload handling shared by the HTML pages and the API.
-
-Flow: validate size/type -> read text layer -> store original in object
-storage -> return the extraction plus a signed, user-bound "upload token".
-The token is what the review form posts back on save, so a user cannot attach
-somebody else's stored file by editing a hidden field.
-"""
 import logging
 
 from fastapi import UploadFile

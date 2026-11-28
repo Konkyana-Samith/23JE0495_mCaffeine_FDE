@@ -1,8 +1,3 @@
-"""Relational schema.
-
-Money is stored as integer paise (BIGINT). Quantities are exact NUMERIC.
-Timestamps are TIMESTAMPTZ set by the database server (stored in UTC).
-"""
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -20,8 +15,6 @@ ROLE_APPROVER = "APPROVER"
 DRAFT, SUBMITTED, APPROVED, REJECTED = "DRAFT", "SUBMITTED", "APPROVED", "REJECTED"
 STATUSES = (DRAFT, SUBMITTED, APPROVED, REJECTED)
 
-# Action history vocabulary. SUBMIT/APPROVE/REJECT/RESUBMIT are the workflow
-# actions the brief requires; CREATE/EDIT are extra context for auditors.
 A_CREATE, A_EDIT, A_SUBMIT, A_APPROVE, A_REJECT, A_RESUBMIT = (
     "CREATE", "EDIT", "SUBMIT", "APPROVE", "REJECT", "RESUBMIT")
 ACTIONS = (A_CREATE, A_EDIT, A_SUBMIT, A_APPROVE, A_REJECT, A_RESUBMIT)
@@ -69,8 +62,6 @@ class UserRole(Base):
 class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"
     __table_args__ = (
-        # The duplicate-PO guarantee lives in the database itself, across all
-        # creators and statuses.
         UniqueConstraint("po_number", name="uq_purchase_orders_po_number"),
         CheckConstraint(f"status IN {_in(STATUSES)}", name="ck_purchase_orders_status"),
     )

@@ -1,11 +1,3 @@
-"""Reproducible, idempotent schema initialisation.
-
-    python -m app.init_db
-
-Creates tables and constraints (CREATE TABLE IF NOT EXISTS semantics), installs
-the append-only trigger on po_actions, and ensures the private storage bucket
-exists. Safe to run on every deploy.
-"""
 import logging
 
 from sqlalchemy import text
@@ -30,9 +22,7 @@ APPEND_ONLY_SQL = [
       BEFORE UPDATE OR DELETE ON po_actions
       FOR EACH ROW EXECUTE FUNCTION po_actions_append_only();
     """,
-    # Supabase auto-exposes tables in `public` through its REST Data API to the
-    # anon/publishable key. Enabling RLS with no policies closes that door;
-    # this app connects as the table owner, which RLS does not restrict.
+    # RLS without policies blocks Supabase's public Data API; the app connects as table owner.
     "ALTER TABLE users ENABLE ROW LEVEL SECURITY;",
     "ALTER TABLE user_roles ENABLE ROW LEVEL SECURITY;",
     "ALTER TABLE purchase_orders ENABLE ROW LEVEL SECURITY;",
@@ -44,7 +34,6 @@ APPEND_ONLY_SQL = [
 def init_schema(eng=engine) -> None:
     Base.metadata.create_all(eng)
     with eng.begin() as conn:
-        # Serialise concurrent deploys running this at the same time.
         conn.execute(text("SELECT pg_advisory_xact_lock(424242)"))
         for stmt in APPEND_ONLY_SQL:
             conn.execute(text(stmt))
@@ -56,7 +45,7 @@ def init_storage() -> None:
     try:
         storage.ensure_bucket()
         log.info("Object storage bucket ready")
-    except Exception as e:  # don't block startup; /pos uploads will report the error
+    except Exception as e:
         log.error("Could not verify/create storage bucket: %s", e)
 
 

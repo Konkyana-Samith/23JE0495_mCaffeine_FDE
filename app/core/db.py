@@ -12,13 +12,12 @@ class Base(DeclarativeBase):
 def make_engine(url: str) -> Engine:
     return create_engine(
         url,
-        pool_pre_ping=True,  # survive Neon/Supabase idle disconnects
+        pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
         pool_recycle=300,
         connect_args={
             "connect_timeout": 5,
-            # Safe with PgBouncer/Supavisor transaction pooling.
             "prepare_threshold": None,
         },
     )

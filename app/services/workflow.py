@@ -1,12 +1,3 @@
-"""Business rules: every permission and state transition is enforced here,
-for both the HTML pages and the JSON API. The UI only hides buttons as a
-convenience; nothing relies on it.
-
-Access policy for reading a PO (the single place it is decided: `_visible`):
-  * its creator can always see it;
-  * a user with the APPROVER role can see any PO that is not a DRAFT;
-  * everyone else gets 404 Not Found (we do not reveal that the PO exists).
-"""
 import logging
 
 from sqlalchemy import func, select, update
@@ -91,7 +82,6 @@ def _commit_or_duplicate(db: Session):
     except IntegrityError as e:
         db.rollback()
         if "uq_purchase_orders_po_number" in str(e.orig):
-            # Database unique constraint is the real guarantee (covers races).
             raise AppError(409, DUPLICATE_MSG, field_errors={"po_number": DUPLICATE_MSG})
         raise
 
@@ -112,7 +102,7 @@ def create_po(db: Session, user: User, raw: dict, pdf: dict | None = None,
     _apply(po, v.clean)
     db.add(po)
     try:
-        db.flush()  # INSERT happens here; the unique constraint fires on a race
+        db.flush()
     except IntegrityError as e:
         db.rollback()
         if "uq_purchase_orders_po_number" in str(e.orig):
@@ -127,7 +117,6 @@ def create_po(db: Session, user: User, raw: dict, pdf: dict | None = None,
 
 def _require_owner_editable(po: PurchaseOrder, user: User, verb: str):
     if po.created_by != user.id:
-        # Only reachable by an approver viewing someone else's PO.
         log.warning("DENIED %s by non-owner user=%s po=%s", verb, user.username, po.id)
         raise AppError(403, f"Only the creator of this PO can {verb} it. Approvers cannot change PO contents.")
     if not user.is_creator:
@@ -174,7 +163,7 @@ def checks_for(po: PurchaseOrder) -> ValidationResult:
 def submit_po(db: Session, user: User, po_id: int) -> PurchaseOrder:
     po = get_po(db, user, po_id, for_update=True)
     _require_owner_editable(po, user, "submit")
-    v = checks_for(po)  # all checks run again, whatever the browser sent
+    v = checks_for(po)
     if not v.ok_to_submit:
         db.rollback()
         raise AppError(422, "This PO cannot be submitted until the failed checks are fixed: " +
@@ -212,7 +201,7 @@ def decide_po(db: Session, user: User, po_id: int, approve: bool, reason: str | 
     if po.status != SUBMITTED:
         raise AppError(409, f"Only SUBMITTED purchase orders can be {verb}d; this one is {po.status}.")
     to = APPROVED if approve else REJECTED
-    # Atomic conditional update: of two concurrent decisions, exactly one matches.
+    # Conditional update: if two approvers act at once, only one row update can match.
     res = db.execute(update(PurchaseOrder)
                      .where(PurchaseOrder.id == po.id, PurchaseOrder.status == SUBMITTED,
                             PurchaseOrder.created_by != user.id)

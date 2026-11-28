@@ -1,9 +1,3 @@
-"""Object storage for original PO PDFs.
-
-Production: Supabase Storage, private bucket, short-lived signed URLs.
-Tests only: an in-memory backend (refused by config when APP_ENV=production).
-Nothing is ever written to the application server's disk.
-"""
 import logging
 import uuid
 from urllib.parse import quote
@@ -29,8 +23,7 @@ class SupabaseStorage:
     def __init__(self, url: str, key: str, bucket: str):
         self.base = f"{url}/storage/v1"
         self.bucket = bucket
-        # New sb_secret_... keys are not JWTs: send them on `apikey` only.
-        # Legacy service_role keys are JWTs and also go in Authorization.
+        # sb_secret_ keys are not JWTs, so only legacy service_role keys go in Authorization.
         self.headers = {"apikey": key}
         if key.startswith("eyJ"):
             self.headers["Authorization"] = f"Bearer {key}"

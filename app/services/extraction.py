@@ -1,10 +1,3 @@
-"""PDF reading: Level 1 (header + total) and Level 2 (line items) from the text
-layer of digital PDFs, using PyMuPDF.
-
-Unreadable PDFs (no text layer, or a garbled one) are detected and reported;
-we never fill the form with guessed data. Every extracted value still goes
-through the normal server-side validation before it can be saved or submitted.
-"""
 import logging
 import re
 from dataclasses import dataclass, field
@@ -38,16 +31,14 @@ TOTAL_RES = [
     re.compile(rf"(?<!SUB)(?<!SUB\s)\bTOTAL\b\s*[:\-]?\s*({MONEY})", re.I),
 ]
 ITEM_ROW_RE = re.compile(
-    rf"^(?:\d{{1,3}}\.?\s+)?"                                 # optional Sr. no.
+    rf"^(?:\d{{1,3}}\.?\s+)?"
     rf"(?P<sku>[A-Za-z0-9][A-Za-z0-9\-_/.]*\d[A-Za-z0-9\-_/.]*)\s+"
     rf"(?P<desc>.+?)\s+"
     rf"(?P<qty>\d[\d,]*(?:\.\d+)?)\s+"
-    rf"(?:[A-Za-z]{{1,5}}\s+)?"                               # optional unit (Nos, Pcs)
+    rf"(?:[A-Za-z]{{1,5}}\s+)?"
     rf"(?P<price>{MONEY})\s+(?P<total>{MONEY})$")
 MONEY_TOKEN_RE = re.compile(r"(?:₹|Rs\.?|INR)\s?\d|\d[\d,]*\.\d{2}\b")
 
-# Words we expect on any purchase order. A garbled text layer has plenty of
-# characters but none of these, so "is there text?" alone is not enough.
 ANCHOR_WORDS = {"purchase", "order", "vendor", "supplier", "date", "total", "qty", "quantity",
                 "description", "amount", "price", "unit", "sku", "item", "invoice", "payment",
                 "delivery", "gst", "gstin", "rate", "terms", "signatory", "number"}
@@ -129,7 +120,6 @@ def extract_items(doc) -> list[dict]:
                 })
             elif items and not MONEY_TOKEN_RE.search(text) and (
                     desc_x is None or row[0][0] >= desc_x - 5):
-                # Description wrapped onto the next line.
                 items[-1]["description"] += " " + text.strip()
     return items
 
@@ -158,7 +148,7 @@ def extract_header(text: str) -> dict:
 def extract_pdf(data: bytes) -> ExtractionResult:
     try:
         doc = pymupdf.open(stream=data, filetype="pdf")
-    except Exception as e:  # PyMuPDF raises several exception types
+    except Exception as e:
         raise InvalidPDF(str(e))
     with doc:
         if doc.is_encrypted:

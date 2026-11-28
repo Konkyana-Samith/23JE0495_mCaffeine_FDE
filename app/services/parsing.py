@@ -1,7 +1,3 @@
-"""Parsing and formatting of Indian money, quantities and day-month-year dates.
-
-All money is converted to integer paise using Decimal; floats are never used.
-"""
 import re
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -21,7 +17,7 @@ def _clean_number(raw) -> str:
         raise ValueError("missing")
     s = _CURRENCY_PREFIX.sub("", s)
     s = s.replace("₹", "").replace(" ", "").replace(" ", "")
-    s = re.sub(r"/-$", "", s)  # "Rs. 1,000/-" style
+    s = re.sub(r"/-$", "", s)
     if not _NUMBER.match(s):
         raise ValueError("not a number")
     return s.replace(",", "")

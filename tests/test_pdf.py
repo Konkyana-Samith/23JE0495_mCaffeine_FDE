@@ -1,4 +1,3 @@
-"""PDF extraction on the four real assignment samples, and storage round-trip."""
 import pytest
 
 from app.services.extraction import METHOD_TEXT, METHOD_UNREADABLE, extract_pdf
@@ -16,7 +15,6 @@ def test_sample_1_digital_full_extraction():
     assert r.fields == {"po_number": "PO-2026-001", "po_date": "15-11-2026",
                         "vendor_name": "ABC Industries", "document_total": "254200.00"}
     assert [i["sku"] for i in r.items] == ["MC-001", "MC-014", "HY-203", "MC-027", "HY-118"]
-    # Wrapped description joined back together.
     assert r.items[3]["description"] == "Coffee Body Scrub with Arabica Extract and Walnut Shell 250g"
     assert r.items[4] == {"sku": "HY-118", "description": "Vitamin C Face Serum 30ml",
                           "quantity": "400", "unit_price": "245.50", "line_total": "98200.00"}
@@ -25,8 +23,8 @@ def test_sample_1_digital_full_extraction():
 def test_sample_2_mismatch_extracted_and_flagged():
     from app.services.validation import validate_po
     r = extract_pdf(_read("sample_2_mismatch.pdf"))
-    assert r.fields["po_number"] == "PO-2026-003"  # label was "P.O. #"
-    assert r.fields["po_date"] == "20-11-2026"     # printed as 20.11.2026
+    assert r.fields["po_number"] == "PO-2026-003"
+    assert r.fields["po_date"] == "20-11-2026"
     assert r.fields["document_total"] == "142500.00"
     v = validate_po({**r.fields, "items": r.items})
     assert v.clean.calculated_total_paise == 124500_00
@@ -54,7 +52,6 @@ def test_blank_pdf_treated_as_scan():
     assert not r.readable and "no text layer" in r.message
 
 
-# --- through the app ------------------------------------------------------
 def _upload(client, name):
     return client.post("/api/pos/extract",
                        files={"file": (name, _read(name), "application/pdf")})
@@ -72,20 +69,17 @@ def test_upload_flow_and_reopen_pdf(creator1, creator2, approver1):
     assert po["status"] == "DRAFT" and po["extraction_method"] == "text_layer" and po["has_pdf"]
     assert po["document_total"] == po["calculated_total"] == "254200.00"
 
-    # 14. The uploaded PDF can be reopened through the application.
     r = creator1.get(f"/api/pos/{po['id']}/pdf", follow_redirects=False)
     assert r.status_code == 307
     pdf = creator1.get(r.headers["location"])
     assert pdf.content == _read("sample_1_digital.pdf")
     r = creator1.get(f"/pos/{po['id']}/pdf", follow_redirects=True)
     assert r.content == _read("sample_1_digital.pdf")
-    # ...but not by another creator, and an approver only after submission.
     assert creator2.get(f"/api/pos/{po['id']}/pdf").status_code == 404
     assert approver1.get(f"/api/pos/{po['id']}/pdf").status_code == 404
     creator1.post(f"/api/pos/{po['id']}/submit")
     assert approver1.get(f"/api/pos/{po['id']}/pdf", follow_redirects=False).status_code == 307
 
-    # sample 3 (re-sent copy): rejected as a duplicate.
     ex3 = _upload(creator2, "sample_3_resent.pdf").json()
     r = creator2.post("/api/pos", json={**ex3["fields"], "items": ex3["line_items"],
                                         "upload_token": ex3["upload_token"]})
@@ -115,7 +109,7 @@ def test_garbled_upload_offers_manual_entry_page(creator1):
                                                     _read("sample_4_garbled.pdf"), "application/pdf")})
     assert r.status_code == 200
     assert "automatic extraction failed" in r.text and "garbled" in r.text
-    assert 'name="po_number" value=""' in r.text  # nothing fabricated
+    assert 'name="po_number" value=""' in r.text
 
 
 def test_upload_page_prefills_and_flags_mismatch(creator1):

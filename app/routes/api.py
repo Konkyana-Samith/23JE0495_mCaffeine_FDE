@@ -1,5 +1,3 @@
-"""JSON API. Every endpoint except /api/login requires a session (401 otherwise);
-all permission and state rules live in services.py."""
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field

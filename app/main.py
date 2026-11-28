@@ -51,7 +51,6 @@ async def origin_check_and_log(request: Request, call_next):
     return response
 
 
-# Added after the logging middleware so that it runs first (outermost).
 app.add_middleware(SessionMiddleware, secret_key=settings.session_secret,
                    session_cookie="po_session", max_age=8 * 3600, same_site="lax",
                    https_only=settings.is_production)

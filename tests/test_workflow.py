@@ -1,5 +1,3 @@
-"""The business rules from the brief, tested through the HTTP API (the same
-path curl/Postman would take), plus a few through the HTML pages."""
 import threading
 
 import pytest
@@ -12,11 +10,10 @@ from app.models import DRAFT, SUBMITTED, PurchaseOrder, User
 from .conftest import create, good_po, login, submitted
 
 
-# 1. Invalid credentials are rejected ---------------------------------------
 def test_invalid_credentials_rejected(anon):
     assert anon.post("/api/login", json={"username": "creator1", "password": "wrong"}).status_code == 401
     assert anon.post("/api/login", json={"username": "nobody", "password": "x"}).status_code == 401
-    assert anon.get("/api/me").status_code == 401  # no session was created
+    assert anon.get("/api/me").status_code == 401
     r = anon.post("/login", data={"username": "creator1", "password": "wrong"})
     assert r.status_code == 401 and "Invalid username or password" in r.text
 
@@ -43,7 +40,6 @@ def test_unauthenticated_pages_redirect_to_login(anon, path):
     assert r.status_code == 303 and r.headers["location"].startswith("/login")
 
 
-# 2. A creator cannot access another creator's PO --------------------------
 def test_creator_cannot_access_other_creators_po(creator1, creator2):
     po = create(creator1)
     pid = po["id"]
@@ -55,14 +51,11 @@ def test_creator_cannot_access_other_creators_po(creator1, creator2):
     assert creator2.get(f"/pos/{pid}").status_code == 404
     assert creator2.get(f"/pos/{pid}/edit").status_code == 404
     assert pid not in [p["id"] for p in creator2.get("/api/pos").json()]
-    # Same 404 as a PO that does not exist: existence is not revealed.
     assert creator2.get("/api/pos/999999").json() == creator2.get(f"/api/pos/{pid}").json()
-    # Even once submitted, a plain creator still cannot see it.
     creator1.post(f"/api/pos/{pid}/submit")
     assert creator2.get(f"/api/pos/{pid}").status_code == 404
 
 
-# 3. A creator cannot approve or reject -------------------------------------
 def test_creator_cannot_approve_or_reject(creator1, creator2):
     po = submitted(creator1)
     assert creator2.post(f"/api/pos/{po['id']}/approve").status_code == 403
@@ -72,10 +65,7 @@ def test_creator_cannot_approve_or_reject(creator1, creator2):
     assert creator1.get(f"/api/pos/{po['id']}").json()["status"] == SUBMITTED
 
 
-# 4. An approver cannot approve their own PO --------------------------------
 def test_approver_cannot_approve_own_po(approver1):
-    # approver1 has no Creator role, so plant a PO owned by them directly in the
-    # database to prove the self-approval rule does not depend on roles.
     with SessionLocal() as db:
         uid = db.query(User).filter_by(username="approver1").one().id
         po = PurchaseOrder(po_number="PO-SELF-1", po_date=__import__("datetime").date(2026, 11, 1),
@@ -84,31 +74,26 @@ def test_approver_cannot_approve_own_po(approver1):
         db.add(po)
         db.commit()
         pid = po.id
-    assert approver1.post("/api/pos", json=good_po()).status_code == 403  # cannot create
+    assert approver1.post("/api/pos", json=good_po()).status_code == 403
     assert approver1.post(f"/api/pos/{pid}/approve").status_code == 403
     assert approver1.post(f"/api/pos/{pid}/reject", json={"reason": "no"}).status_code == 403
     assert approver1.get(f"/api/pos/{pid}").json()["status"] == SUBMITTED
 
 
-# 5. lead1 cannot approve or reject a PO they created -----------------------
 def test_lead1_cannot_decide_own_po_but_others_can(lead1, approver1, creator1):
     own = submitted(lead1, number="PO-LEAD-1")
     r = lead1.post(f"/api/pos/{own['id']}/approve")
     assert r.status_code == 403 and "you created" in r.json()["detail"]
     assert lead1.post(f"/api/pos/{own['id']}/reject", json={"reason": "self"}).status_code == 403
     assert lead1.get(f"/api/pos/{own['id']}").json()["status"] == SUBMITTED
-    # The HTML form route enforces the same rule.
     assert lead1.post(f"/pos/{own['id']}/approve").status_code == 403
-    # lead1 can still decide someone else's PO, and approver1 can decide lead1's.
     other = submitted(creator1, number="PO-C1-1")
     assert lead1.post(f"/api/pos/{other['id']}/approve").json()["status"] == "APPROVED"
     assert approver1.post(f"/api/pos/{own['id']}/approve").json()["status"] == "APPROVED"
 
 
-# 6. Only submitted POs can be approved or rejected; second decision fails --
 def test_only_submitted_can_be_decided(creator1, approver1, lead1):
     draft = create(creator1, number="PO-D-1")
-    # A DRAFT is private to its creator, so an approver gets 404 (not visible).
     assert approver1.post(f"/api/pos/{draft['id']}/approve").status_code == 404
     po = submitted(creator1, number="PO-D-2")
     assert approver1.post(f"/api/pos/{po['id']}/approve").status_code == 200
@@ -140,22 +125,19 @@ def test_concurrent_approvals_only_one_succeeds(creator1):
     assert [h["action"] for h in hist].count("APPROVE") == 1
 
 
-# 7. Rejection without a reason fails ---------------------------------------
 def test_reject_requires_reason(creator1, approver1):
     po = submitted(creator1)
     for body in (None, {}, {"reason": ""}, {"reason": "   "}):
         r = approver1.post(f"/api/pos/{po['id']}/reject", json=body)
         assert r.status_code == 400, body
     assert approver1.post(f"/pos/{po['id']}/reject", data={"reason": " "},
-                          follow_redirects=False).status_code == 303  # flashed error
+                          follow_redirects=False).status_code == 303
     assert approver1.get(f"/api/pos/{po['id']}").json()["status"] == SUBMITTED
 
 
-# 8. A rejected PO can be edited and resubmitted by its creator --------------
 def test_rejected_po_edit_and_resubmit(creator1, approver1):
     po = submitted(creator1, number="PO-R-1")
     approver1.post(f"/api/pos/{po['id']}/reject", json={"reason": "Wrong vendor name"})
-    # The approver cannot edit contents.
     assert approver1.put(f"/api/pos/{po['id']}", json=good_po("PO-R-1")).status_code == 403
     r = creator1.put(f"/api/pos/{po['id']}", json=good_po("PO-R-1", vendor_name="ABC Industries Pvt Ltd"))
     assert r.status_code == 200 and r.json()["status"] == "REJECTED"
@@ -172,7 +154,6 @@ def test_submitted_po_is_locked(creator1):
     assert creator1.post(f"/api/pos/{po['id']}/submit").status_code == 409
 
 
-# 9. An approved PO cannot be modified --------------------------------------
 def test_approved_po_cannot_be_modified(creator1, approver1):
     po = submitted(creator1)
     approver1.post(f"/api/pos/{po['id']}/approve")
@@ -185,15 +166,12 @@ def test_approved_po_cannot_be_modified(creator1, approver1):
     assert after["status"] == "APPROVED" and after["vendor_name"] == "ABC Industries"
 
 
-# 10. Duplicate PO numbers are rejected at the database level ---------------
 def test_duplicate_po_number_rejected_by_database(creator1, creator2):
     create(creator1, number="PO-DUP-1")
-    # Through the API, for a different creator: 409, without revealing the owner.
-    r = creator2.post("/api/pos", json=good_po("po-dup-1"))  # case-normalised
+    r = creator2.post("/api/pos", json=good_po("po-dup-1"))
     assert r.status_code == 409
     assert "already exists" in r.json()["detail"]
     assert "creator1" not in r.text and "ABC" not in r.text
-    # Directly against the database, bypassing all application checks.
     with SessionLocal() as db:
         uid = db.query(User).filter_by(username="creator2").one().id
         db.add(PurchaseOrder(po_number="PO-DUP-1", po_date=__import__("datetime").date(2026, 1, 1),
@@ -202,14 +180,12 @@ def test_duplicate_po_number_rejected_by_database(creator1, creator2):
         with pytest.raises(IntegrityError) as e:
             db.commit()
         assert "uq_purchase_orders_po_number" in str(e.value)
-    # Renaming another PO to an existing number is blocked too.
     other = create(creator2, number="PO-DUP-2")
     assert creator2.put(f"/api/pos/{other['id']}", json=good_po("PO-DUP-1")).status_code == 409
 
 
-# 11. Incorrect line totals and document totals block submission ------------
 def test_wrong_totals_block_submission(creator1):
-    bad_doc = create(creator1, number="PO-M-1", document_total="₹1,42,500.00")  # sample 2 scenario
+    bad_doc = create(creator1, number="PO-M-1", document_total="₹1,42,500.00")
     r = creator1.post(f"/api/pos/{bad_doc['id']}/submit")
     assert r.status_code == 422
     assert any(c["name"] == "po_maths" and c["status"] == "fail" for c in r.json()["checks"])
@@ -222,7 +198,6 @@ def test_wrong_totals_block_submission(creator1):
     assert r.status_code == 422 and "items.0.line_total" in r.json()["field_errors"]
     assert creator1.get(f"/api/pos/{bad_line['id']}").json()["status"] == DRAFT
 
-    # Within ₹1 is accepted.
     ok = create(creator1, number="PO-M-3", document_total="124500.99")
     assert creator1.post(f"/api/pos/{ok['id']}/submit").status_code == 200
 
@@ -246,7 +221,6 @@ def test_no_line_items_shows_not_checked(creator1):
     assert "Line items not checked" in creator1.get(f"/pos/{po['id']}").text
 
 
-# 12. Every required workflow action creates an audit entry -----------------
 def test_audit_entries_for_every_action(creator1, approver1):
     po = submitted(creator1)
     approver1.post(f"/api/pos/{po['id']}/reject", json={"reason": "Price too high"})
@@ -278,7 +252,6 @@ def test_failed_actions_do_not_create_audit_entries(creator1, creator2, approver
     assert len(creator1.get(f"/api/pos/{po['id']}/history").json()) == 2
 
 
-# 13. /health detects database connectivity problems ------------------------
 def test_health_ok(anon):
     r = anon.get("/health")
     assert r.status_code == 200 and r.json() == {"status": "ok", "database": "ok"}

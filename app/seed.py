@@ -1,12 +1,3 @@
-"""Idempotent seeding of the four demo users.
-
-    python -m app.seed
-
-Passwords are hashed with bcrypt before they are stored; re-running resets
-them to the documented demo values and re-applies the roles.
-These are DEMO credentials for evaluators and are intentionally documented
-in the README. They are not secrets.
-"""
 import logging
 
 from sqlalchemy import select
@@ -19,7 +10,6 @@ from app.core.security import hash_password, verify_password
 log = logging.getLogger("app.seed")
 
 DEMO_USERS = [
-    # username,   password,            full name,          roles
     ("creator1", "Creator1@PEP2026", "Asha Creator", [ROLE_CREATOR]),
     ("creator2", "Creator2@PEP2026", "Ravi Creator", [ROLE_CREATOR]),
     ("approver1", "Approver1@PEP2026", "Meera Finance", [ROLE_APPROVER]),

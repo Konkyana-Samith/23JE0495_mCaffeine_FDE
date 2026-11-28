@@ -1,4 +1,3 @@
-"""Every page renders for the right roles, and the HTML form flow works end to end."""
 from .conftest import create, login, submitted
 
 
@@ -38,13 +37,11 @@ def test_html_form_create_edit_submit_reject_resubmit(anon):
             ("unit_price", "95"), ("line_total", "28,500"),
             ("sku", ""), ("description", ""), ("quantity", ""), ("unit_price", ""), ("line_total", "")]
     r = c.post("/pos/new", data=_d(form))
-    # Mismatch (88,500 vs 1,24,500): saved as draft, flagged.
     assert r.status_code == 200 and "saved as DRAFT" in r.text
     assert "Submission is blocked" in r.text
     pid = int(r.url.path.rsplit("/", 1)[1])
     r = c.post(f"/pos/{pid}/submit")
     assert "cannot be submitted" in r.text
-    # Fix the total and save-and-submit in one go.
     fixed = [(k, "88500" if k == "document_total" else ("submit" if k == "intent" else v)) for k, v in form]
     r = c.post(f"/pos/{pid}/edit", data=_d(fixed))
     assert "submitted for approval" in r.text and "SUBMITTED" in r.text

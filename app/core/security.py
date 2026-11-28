@@ -1,4 +1,3 @@
-"""Password hashing (bcrypt) and the current-user lookup from the signed session."""
 import bcrypt
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
@@ -24,7 +23,7 @@ def verify_password(password: str, password_hash: str) -> bool:
 def authenticate(db: Session, username: str, password: str) -> User | None:
     user = db.query(User).filter(User.username == (username or "").strip().lower()).one_or_none()
     if user is None:
-        verify_password(password or "", _DUMMY_HASH)  # same cost whether or not the user exists
+        verify_password(password or "", _DUMMY_HASH)
         return None
     return user if verify_password(password or "", user.password_hash) else None
 
