@@ -1,0 +1,91 @@
+{% extends "base.html" %}{% block title %}{{ po.po_number }}{% endblock %}
+{% block content %}
+{% set own = po.created_by == user.id %}
+<div class="head-row">
+  <h1>PO {{ po.po_number }} {% with s=po.status %}{% include "_status.html" %}{% endwith %}</h1>
+  <div class="actions">
+    {% if po.pdf_storage_key %}<a class="button" href="/pos/{{ po.id }}/pdf" target="_blank" rel="noopener">📄 Open original PDF</a>{% endif %}
+  </div>
+</div>
+
+<section class="card">
+  <dl class="grid4">
+    <div><dt>PO number</dt><dd>{{ po.po_number }}</dd></div>
+    <div><dt>PO date</dt><dd>{{ d(po.po_date) }}</dd></div>
+    <div><dt>Vendor</dt><dd>{{ po.vendor_name }}</dd></div>
+    <div><dt>Raised by</dt><dd>{{ po.creator.full_name }} ({{ po.creator.username }})</dd></div>
+    <div><dt>PO total (printed)</dt><dd>{{ inr(po.document_total_paise) }}</dd></div>
+    <div><dt>Calculated total</dt><dd>{% if po.items %}{{ inr(po.calculated_total_paise) }}{% else %}<span class="muted">Line items not checked</span>{% endif %}</dd></div>
+    <div><dt>Extraction method</dt><dd>{{ method_label(po.extraction_method) }}</dd></div>
+    <div><dt>Original PDF</dt><dd>{% if po.pdf_storage_key %}<a href="/pos/{{ po.id }}/pdf" target="_blank" rel="noopener">{{ po.pdf_filename }}</a>{% else %}<span class="muted">None attached</span>{% endif %}</dd></div>
+    <div><dt>Created</dt><dd>{{ ts(po.created_at) }}</dd></div>
+    <div><dt>Last modified</dt><dd>{{ ts(po.updated_at) }}</dd></div>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>Line items</h2>
+  {% if not po.items %}<p class="flash warn">Line items not checked: this PO has no line items.</p>{% else %}
+  <table class="list">
+    <thead><tr><th>#</th><th>SKU</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th></tr></thead>
+    <tbody>
+    {% for i in po.items %}
+      <tr><td>{{ i.line_no }}</td><td>{{ i.sku }}</td><td>{{ i.description }}</td><td class="num">{{ qty(i.quantity) }}</td>
+        <td class="num">{{ inr(i.unit_price_paise) }}</td><td class="num">{{ inr(i.line_total_paise) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="5" class="num">Sum of line totals</th><th class="num">{{ inr(po.calculated_total_paise) }}</th></tr>
+           <tr><th colspan="5" class="num">PO total (printed)</th><th class="num">{{ inr(po.document_total_paise) }}</th></tr></tfoot>
+  </table>
+  {% endif %}
+  <h3>Checks</h3>
+  {% include "_checks.html" %}
+</section>
+
+<section class="card">
+  <h2>Actions</h2>
+  {% set acted = false %}
+  {% if own and user.is_creator and po.status in ['DRAFT', 'REJECTED'] %}
+    <div class="actions">
+      <a class="button" href="/pos/{{ po.id }}/edit">✎ Edit</a>
+      <form method="post" action="/pos/{{ po.id }}/submit" class="inline">
+        <button class="primary" {% if not can_submit %}disabled title="Fix the failed checks first"{% endif %}>{% if po.status == 'REJECTED' %}Resubmit{% else %}Submit{% endif %} for approval</button>
+      </form>
+    </div>
+    {% if not can_submit %}<p class="field-error">Submission is blocked until the failed checks above are fixed. Click Edit to correct the values.</p>{% endif %}
+  {% elif user.is_approver and po.status == 'SUBMITTED' and not own %}
+    <div class="decide">
+      <form method="post" action="/pos/{{ po.id }}/approve" class="inline">
+        <button class="primary approve">✓ Approve</button>
+      </form>
+      <form method="post" action="/pos/{{ po.id }}/reject" class="reject-form">
+        <label>Reason for rejection *<textarea name="reason" required minlength="1" rows="2" placeholder="e.g. Unit price for MC-001 should be ₹110"></textarea></label>
+        <button class="danger">✗ Reject</button>
+      </form>
+    </div>
+  {% elif user.is_approver and po.status == 'SUBMITTED' and own %}
+    <p class="muted">You created this PO, so you cannot approve or reject it. Another approver must decide.</p>
+  {% elif po.status == 'SUBMITTED' %}
+    <p class="muted">Submitted and locked. Waiting for an approver.</p>
+  {% elif po.status == 'APPROVED' %}
+    <p class="muted">Approved. This is final; the PO can no longer be changed.</p>
+  {% else %}
+    <p class="muted">No actions available to you.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Action history</h2>
+  <table class="list">
+    <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Status change</th><th>Remark</th></tr></thead>
+    <tbody>
+    {% for a in po.actions %}
+      <tr><td class="muted">{{ ts(a.created_at) }}</td><td>{{ a.actor.username }}</td><td><b>{{ a.action }}</b></td>
+        <td>{% if a.from_status and a.from_status != a.to_status %}{{ a.from_status }} → {{ a.to_status }}{% elif a.to_status and not a.from_status %}→ {{ a.to_status }}{% endif %}</td>
+        <td>{{ a.remark or '' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">History is append-only: entries cannot be edited or deleted.</p>
+</section>
+{% endblock %}

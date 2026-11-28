@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block title %}Error {{ status }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% if status == 401 %}Please log in{% elif status == 403 %}Not allowed{% elif status == 404 %}Not found{% elif status >= 500 %}Something went wrong{% else %}Can't do that{% endif %}</h1>
+  <p>{{ message }}</p>
+  {% if request_id %}<p class="muted">Reference: {{ request_id }}</p>{% endif %}
+  <p><a href="/">Back to the dashboard</a></p>
+</section>
+{% endblock %}

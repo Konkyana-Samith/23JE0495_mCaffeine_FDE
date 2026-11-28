@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{% if po %}Edit {{ po.po_number }}{% else %}New PO{% endif %}{% endblock %}
+{% block content %}
+{% macro f(name) %}{% if flags.get(name) %} invalid{% endif %}{% endmacro %}
+{% macro msg(name) %}{% if flags.get(name) %}<span class="field-error">{{ flags.get(name) }}</span>{% endif %}{% endmacro %}
+
+<h1>{% if po %}Edit PO {{ po.po_number }} {% with s=po.status %}{% include "_status.html" %}{% endwith %}{% else %}New purchase order{% endif %}</h1>
+{% if po and po.status == 'REJECTED' %}
+  {% set last_reject = po.actions|selectattr('action', 'equalto', 'REJECT')|list|last %}
+  {% if last_reject %}<div class="flash error">Rejected by {{ last_reject.actor.username }}: “{{ last_reject.remark }}”. Fix the PO below and submit it again.</div>{% endif %}
+{% endif %}
+
+{% if not po and not upload_token %}
+<section class="card">
+  <h2>1. Upload the PO PDF <small class="muted">(optional, digital PDFs are read automatically, max 5 MB)</small></h2>
+  <form method="post" action="/pos/upload" enctype="multipart/form-data" class="inline">
+    <input type="file" name="pdf" accept="application/pdf,.pdf" required>
+    <button class="primary">Upload and read</button>
+  </form>
+  {{ msg('pdf') }}
+  <p class="muted">Or skip the upload and type the PO in the form below.</p>
+</section>
+{% endif %}
+
+{% if extraction %}
+  {% if extraction.readable %}
+  <div class="flash ok">📄 <b>{{ pdf_name }}</b>: {{ extraction.message }} <br><small>Extraction method: {{ method_label(extraction.method) }}</small></div>
+  {% else %}
+  <div class="flash error">📄 <b>{{ pdf_name }}</b>: automatic extraction failed. {{ extraction.message }}<br><small>The PDF is still stored and will be attached to this PO.</small></div>
+  {% endif %}
+  {% for w in extraction.warnings %}<div class="flash warn">{{ w }}</div>{% endfor %}
+{% elif pdf_name %}
+  <div class="flash ok">📄 Attached PDF: <b>{{ pdf_name }}</b></div>
+{% endif %}
+
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+
+<form method="post" action="{% if po %}/pos/{{ po.id }}/edit{% else %}/pos/new{% endif %}" class="card po-form" novalidate>
+  <input type="hidden" name="upload_token" value="{{ upload_token }}">
+  <input type="hidden" name="pdf_name" value="{{ pdf_name or '' }}">
+  <input type="hidden" name="method" value="{{ method }}">
+  <h2>{% if po %}PO details{% else %}2. Review the details{% endif %}</h2>
+  <div class="grid4">
+    <label class="{{ f('po_number') }}">PO number *<input name="po_number" value="{{ values.po_number or '' }}" placeholder="PO-2026-001">{{ msg('po_number') }}</label>
+    <label class="{{ f('po_date') }}">PO date (DD-MM-YYYY) *<input name="po_date" value="{{ values.po_date or '' }}" placeholder="15-11-2026">{{ msg('po_date') }}</label>
+    <label class="{{ f('vendor_name') }}">Vendor name *<input name="vendor_name" value="{{ values.vendor_name or '' }}" placeholder="ABC Industries">{{ msg('vendor_name') }}</label>
+    <label class="{{ f('document_total') }}">PO total (as printed) *<input name="document_total" value="{{ values.document_total or '' }}" placeholder="₹1,24,500.00">{{ msg('document_total') }}</label>
+  </div>
+
+  <h3>Line items</h3>
+  <table class="items" id="items">
+    <thead><tr><th>#</th><th>SKU</th><th>Description *</th><th>Qty *</th><th>Unit price (₹) *</th><th>Line total (₹)</th><th></th></tr></thead>
+    <tbody>
+    {% set rows = items + [{}] * ([3 - items|length, 1]|max) %}
+    {% for it in rows %}{% set n = loop.index0 %}
+      <tr>
+        <td class="muted rowno">{{ loop.index }}</td>
+        <td class="{{ f('items.%d.sku'|format(n)) }}"><input name="sku" value="{{ it.sku or '' }}"></td>
+        <td class="{{ f('items.%d.description'|format(n)) }}"><input name="description" value="{{ it.description or '' }}">{{ msg('items.%d.description'|format(n)) }}</td>
+        <td class="{{ f('items.%d.quantity'|format(n)) }}"><input name="quantity" value="{{ it.quantity or '' }}" class="num">{{ msg('items.%d.quantity'|format(n)) }}</td>
+        <td class="{{ f('items.%d.unit_price'|format(n)) }}"><input name="unit_price" value="{{ it.unit_price or '' }}" class="num">{{ msg('items.%d.unit_price'|format(n)) }}</td>
+        <td class="{{ f('items.%d.line_total'|format(n)) }}"><input name="line_total" value="{{ it.line_total or '' }}" class="num" placeholder="auto">{{ msg('items.%d.line_total'|format(n)) }}</td>
+        <td><button type="button" class="link remove-row" title="Remove row">✕</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button type="button" class="button" id="add-row">+ Add line</button>
+  <p class="muted small">Amounts accept ₹1,24,500.00 · Rs. 124500 · INR 1,24,500 · 124,500. A blank line total is calculated as qty × unit price. Blank rows are ignored.</p>
+
+  {% if checks %}<h3>Checks</h3>{% include "_checks.html" %}<p class="muted small">Checks are run again on the server when you save and when you submit. A PO with a failed check can be saved as a draft but not submitted.</p>{% endif %}
+
+  <div class="actions">
+    <button class="primary" name="intent" value="save">Save as {% if po %}{{ po.status|lower }}{% else %}draft{% endif %}</button>
+    <button class="secondary" name="intent" value="submit">Save and {% if po and po.status == 'REJECTED' %}resubmit{% else %}submit{% endif %} for approval</button>
+    <a href="{% if po %}/pos/{{ po.id }}{% else %}/pos{% endif %}">Cancel</a>
+  </div>
+</form>
+<script src="/static/form.js"></script>
+{% endblock %}

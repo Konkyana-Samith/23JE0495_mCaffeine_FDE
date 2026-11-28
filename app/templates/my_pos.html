@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}My POs{% endblock %}
+{% block content %}
+<div class="head-row"><h1>My purchase orders</h1><a class="button primary" href="/pos/new">+ New PO</a></div>
+{% if not pos %}<p class="muted">You have no purchase orders yet. Click <b>New PO</b> to upload a PDF or enter one by hand.</p>
+{% else %}
+<table class="list">
+  <thead><tr><th>PO number</th><th>Date</th><th>Vendor</th><th class="num">PO total</th><th>Status</th><th>Last updated</th></tr></thead>
+  <tbody>
+  {% for po in pos %}
+  <tr>
+    <td><a href="/pos/{{ po.id }}">{{ po.po_number }}</a></td>
+    <td>{{ d(po.po_date) }}</td><td>{{ po.vendor_name }}</td>
+    <td class="num">{{ inr(po.document_total_paise) }}</td>
+    <td>{% with s=po.status %}{% include "_status.html" %}{% endwith %}</td>
+    <td class="muted">{{ ts(po.updated_at) }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

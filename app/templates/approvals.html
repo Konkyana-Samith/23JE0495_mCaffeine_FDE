@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}Approvals{% endblock %}
+{% block content %}
+<h1>Waiting for a decision <span class="count">{{ pending|length }}</span></h1>
+{% if not pending %}<p class="muted">Nothing is waiting for approval.</p>
+{% else %}
+<table class="list">
+  <thead><tr><th>PO number</th><th>Date</th><th>Vendor</th><th class="num">PO total</th><th>Raised by</th><th>Submitted</th><th></th></tr></thead>
+  <tbody>
+  {% for po in pending %}
+  <tr>
+    <td><a href="/pos/{{ po.id }}">{{ po.po_number }}</a></td>
+    <td>{{ d(po.po_date) }}</td><td>{{ po.vendor_name }}</td>
+    <td class="num">{{ inr(po.document_total_paise) }}</td>
+    <td>{{ po.creator.username }}</td>
+    <td class="muted">{{ ts(po.updated_at) }}</td>
+    <td>{% if po.created_by == user.id %}<span class="muted">Your PO – another approver must decide</span>{% else %}<a class="button" href="/pos/{{ po.id }}">Review</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<h2>Recently decided</h2>
+{% if not recent %}<p class="muted">No decisions yet.</p>{% else %}
+<table class="list">
+  <thead><tr><th>PO number</th><th>Vendor</th><th class="num">PO total</th><th>Raised by</th><th>Status</th><th>Decided</th></tr></thead>
+  <tbody>
+  {% for po in recent %}
+  <tr><td><a href="/pos/{{ po.id }}">{{ po.po_number }}</a></td><td>{{ po.vendor_name }}</td>
+    <td class="num">{{ inr(po.document_total_paise) }}</td><td>{{ po.creator.username }}</td>
+    <td>{% with s=po.status %}{% include "_status.html" %}{% endwith %}</td><td class="muted">{{ ts(po.updated_at) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
