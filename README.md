@@ -1,7 +1,7 @@
 # PEP Brands – Purchase Order Manager
 
 **Name:** Konkyana Samith · **Admission number:** 23JE0495
-**Live URL:** `<RENDER URL>` (free tier: the first request after idling can take 30–60 s)
+**Live URL:** https://pep-po-manager-fvds.onrender.com (free tier: the first request after idling can take 30–60 s)
 **Repository:** https://github.com/Konkyana-Samith/23JE0495_mCaffeine_FDE
 **AI transcript:** [`/ai-session/`](ai-session/) · share link: `<SHARE LINK>`
 
