@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from .parsing import format_inr, parse_date, parse_money_paise, parse_quantity
+from app.services.parsing import format_inr, parse_date, parse_money_paise, parse_quantity
 
 TOLERANCE_PAISE = 100  # ₹1
 

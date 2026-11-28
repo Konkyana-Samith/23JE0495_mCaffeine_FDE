@@ -11,10 +11,10 @@ import logging
 
 from sqlalchemy import select
 
-from .db import SessionLocal
-from .logging_setup import setup_logging
-from .models import ROLE_APPROVER, ROLE_CREATOR, User, UserRole
-from .security import hash_password, verify_password
+from app.core.db import SessionLocal
+from app.core.log_config import setup_logging
+from app.models import ROLE_APPROVER, ROLE_CREATOR, User, UserRole
+from app.core.security import hash_password, verify_password
 
 log = logging.getLogger("app.seed")
 

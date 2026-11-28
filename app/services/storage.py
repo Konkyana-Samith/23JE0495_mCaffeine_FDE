@@ -10,7 +10,7 @@ from urllib.parse import quote
 
 import httpx
 
-from .config import settings
+from app.core.config import settings
 
 log = logging.getLogger("app.storage")
 

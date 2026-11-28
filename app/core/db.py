@@ -2,7 +2,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-from .config import settings
+from app.core.config import settings
 
 
 class Base(DeclarativeBase):

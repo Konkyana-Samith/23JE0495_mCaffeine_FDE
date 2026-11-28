@@ -10,11 +10,11 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import db as db_module
-from .config import settings
-from .errors import AppError, LoginRequired
-from .logging_setup import setup_logging
-from .templating import templates
+from app.core import db as db_module
+from app.core.config import settings
+from app.core.errors import AppError, LoginRequired
+from app.core.log_config import setup_logging
+from app.core.templating import templates
 
 setup_logging()
 log = logging.getLogger("app")
@@ -123,13 +123,13 @@ def health():
     return {"status": "ok", "database": "ok"}
 
 
-from . import routes_api, routes_web  # noqa: E402
+from app.routes import api as routes_api, web as routes_web  # noqa: E402
 
 app.include_router(routes_api.router)
 app.include_router(routes_web.router)
 
 if settings.storage_backend == "memory":
-    from .storage import storage
+    from app.services.storage import storage
 
     @app.get("/_test_storage/{key:path}", include_in_schema=False)
     def _test_storage(key: str):

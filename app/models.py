@@ -12,7 +12,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .db import Base
+from app.core.db import Base
 
 ROLE_CREATOR = "CREATOR"
 ROLE_APPROVER = "APPROVER"

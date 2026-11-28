@@ -5,14 +5,14 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from . import services
-from .db import get_db
-from .errors import AppError
-from .models import PurchaseOrder, User
-from .parsing import format_qty, paise_to_plain
-from .security import api_user, authenticate
-from .storage import StorageError, storage
-from .uploads import process_upload, read_pdf_upload, read_upload_token
+from app.services import workflow as services
+from app.core.db import get_db
+from app.core.errors import AppError
+from app.models import PurchaseOrder, User
+from app.services.parsing import format_qty, paise_to_plain
+from app.core.security import api_user, authenticate
+from app.services.storage import StorageError, storage
+from app.services.uploads import process_upload, read_pdf_upload, read_upload_token
 
 router = APIRouter(prefix="/api", tags=["api"])
 

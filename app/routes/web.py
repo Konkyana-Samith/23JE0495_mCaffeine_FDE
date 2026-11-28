@@ -8,16 +8,16 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import services
-from .db import get_db
-from .errors import AppError
-from .extraction import METHOD_MANUAL
-from .models import APPROVED, REJECTED, PurchaseOrder, User
-from .parsing import format_date, format_qty, paise_to_plain
-from .security import authenticate, web_user
-from .storage import StorageError, storage
-from .templating import templates
-from .uploads import process_upload, read_pdf_upload, read_upload_token
+from app.services import workflow as services
+from app.core.db import get_db
+from app.core.errors import AppError
+from app.services.extraction import METHOD_MANUAL
+from app.models import APPROVED, REJECTED, PurchaseOrder, User
+from app.services.parsing import format_date, format_qty, paise_to_plain
+from app.core.security import authenticate, web_user
+from app.services.storage import StorageError, storage
+from app.core.templating import templates
+from app.services.uploads import process_upload, read_pdf_upload, read_upload_token
 
 router = APIRouter(include_in_schema=False)
 log = logging.getLogger("app.web")
@@ -112,7 +112,7 @@ def form_from_po(po: PurchaseOrder) -> tuple[dict, list[dict]]:
 
 
 def form_ctx(user, values, items, **kw) -> dict:
-    from .validation import validate_po
+    from app.services.validation import validate_po
     ctx = {"user": user, "values": values, "items": items, "flags": {}, "error": None,
            "po": None, "upload_token": "", "extraction": None, "pdf_name": None,
            "checks": [], "method": METHOD_MANUAL}

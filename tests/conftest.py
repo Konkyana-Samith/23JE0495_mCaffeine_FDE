@@ -14,7 +14,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 
-from app.db import SessionLocal, engine  # noqa: E402
+from app.core.db import SessionLocal, engine  # noqa: E402
 from app.init_db import init_schema  # noqa: E402
 from app.main import app  # noqa: E402
 from app.seed import DEMO_USERS, seed_users  # noqa: E402

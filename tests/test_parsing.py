@@ -3,8 +3,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.parsing import format_inr, parse_date, parse_money_paise, parse_quantity
-from app.validation import FAIL, NOT_CHECKED, PASS, validate_po
+from app.services.parsing import format_inr, parse_date, parse_money_paise, parse_quantity
+from app.services.validation import FAIL, NOT_CHECKED, PASS, validate_po
 
 
 @pytest.mark.parametrize("raw", ["₹1,24,500.00", "Rs. 124500", "INR 1,24,500", "124,500",

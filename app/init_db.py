@@ -10,9 +10,9 @@ import logging
 
 from sqlalchemy import text
 
-from . import models  # noqa: F401  (registers tables)
-from .db import Base, engine
-from .logging_setup import setup_logging
+from app import models  # noqa: F401
+from app.core.db import Base, engine
+from app.core.log_config import setup_logging
 
 log = logging.getLogger("app.init_db")
 
@@ -52,7 +52,7 @@ def init_schema(eng=engine) -> None:
 
 
 def init_storage() -> None:
-    from .storage import storage
+    from app.services.storage import storage
     try:
         storage.ensure_bucket()
         log.info("Object storage bucket ready")

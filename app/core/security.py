@@ -3,9 +3,9 @@ import bcrypt
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-from .db import get_db
-from .errors import AppError, LoginRequired
-from .models import User
+from app.core.db import get_db
+from app.core.errors import AppError, LoginRequired
+from app.models import User
 
 _DUMMY_HASH = bcrypt.hashpw(b"timing-equaliser", bcrypt.gensalt(rounds=12)).decode()
 

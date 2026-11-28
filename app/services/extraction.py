@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import pymupdf
 
-from .parsing import format_date, paise_to_plain, parse_date, parse_money_paise
+from app.services.parsing import format_date, paise_to_plain, parse_date, parse_money_paise
 
 log = logging.getLogger("app.extraction")
 

@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, InternalError, ProgrammingError
 
-from app.db import SessionLocal, engine
+from app.core.db import SessionLocal, engine
 from app.models import DRAFT, SUBMITTED, PurchaseOrder, User
 
 from .conftest import create, good_po, login, submitted
@@ -285,7 +285,7 @@ def test_health_ok(anon):
 
 
 def test_health_detects_database_down(anon, monkeypatch):
-    from app import db as db_module
+    from app.core import db as db_module
     broken = db_module.make_engine("postgresql+psycopg://nobody:x@127.0.0.1:1/none")
     monkeypatch.setattr(db_module, "engine", broken)
     r = anon.get("/health")
@@ -293,7 +293,7 @@ def test_health_detects_database_down(anon, monkeypatch):
 
 
 def test_unexpected_errors_are_friendly(creator1, monkeypatch):
-    from app import services
+    from app.services import workflow as services
 
     def boom(*a, **k):
         raise RuntimeError("secret internal detail")

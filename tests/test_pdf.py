@@ -1,7 +1,7 @@
 """PDF extraction on the four real assignment samples, and storage round-trip."""
 import pytest
 
-from app.extraction import METHOD_TEXT, METHOD_UNREADABLE, extract_pdf
+from app.services.extraction import METHOD_TEXT, METHOD_UNREADABLE, extract_pdf
 
 from .conftest import SAMPLES
 
@@ -23,7 +23,7 @@ def test_sample_1_digital_full_extraction():
 
 
 def test_sample_2_mismatch_extracted_and_flagged():
-    from app.validation import validate_po
+    from app.services.validation import validate_po
     r = extract_pdf(_read("sample_2_mismatch.pdf"))
     assert r.fields["po_number"] == "PO-2026-003"  # label was "P.O. #"
     assert r.fields["po_date"] == "20-11-2026"     # printed as 20.11.2026

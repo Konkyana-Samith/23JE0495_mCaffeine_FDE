@@ -10,11 +10,11 @@ import logging
 from fastapi import UploadFile
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from .config import settings
-from .errors import AppError
-from .extraction import ExtractionResult, InvalidPDF, extract_pdf
-from .models import User
-from .storage import StorageError, new_key, storage
+from app.core.config import settings
+from app.core.errors import AppError
+from app.services.extraction import ExtractionResult, InvalidPDF, extract_pdf
+from app.models import User
+from app.services.storage import StorageError, new_key, storage
 
 log = logging.getLogger("app.upload")
 _signer = URLSafeTimedSerializer(settings.session_secret, salt="pdf-upload-v1")
