@@ -25,9 +25,9 @@ def test_money_never_uses_float():
 
 
 @pytest.mark.parametrize("raw", ["15-11-2026", "15/11/2026", "15.11.2026", "15 Nov 2026",
-                                 "15 November 2026", "2026-11-15", "15-Nov-2026"])
+                                 "15 November 2026", "2026-11-15", "15-Nov-2026", "15-November-2026", "05-11-2026"])
 def test_date_formats(raw):
-    assert parse_date(raw) == date(2026, 11, 15)
+    assert parse_date(raw) == date(2026, 11, 15 if not raw.startswith("05") else 5)
 
 
 @pytest.mark.parametrize("raw", ["31-02-2026", "11/15/2026", "yesterday", ""])

@@ -41,10 +41,10 @@
   <input type="hidden" name="method" value="{{ method }}">
   <h2>{% if po %}PO details{% else %}2. Review the details{% endif %}</h2>
   <div class="grid4">
-    <label class="{{ f('po_number') }}">PO number *<input name="po_number" value="{{ values.po_number or '' }}" placeholder="e.g. PO-2026-001">{{ msg('po_number') }}</label>
-    <label class="{{ f('po_date') }}">PO date (DD-MM-YYYY) *<input name="po_date" value="{{ values.po_date or '' }}" placeholder="DD-MM-YYYY">{{ msg('po_date') }}</label>
+    <label class="{{ f('po_number') }}">PO number *<input name="po_number" value="{{ values.po_number or '' }}" placeholder="PO number as printed">{{ msg('po_number') }}</label>
+    <label class="{{ f('po_date') }}">PO date (DD-MM-YYYY) *<input name="po_date" value="{{ values.po_date or '' }}" placeholder="DD-MM-YYYY" inputmode="text" autocomplete="off" data-date-input>{{ msg('po_date') }}</label>
     <label class="{{ f('vendor_name') }}">Vendor name *<input name="vendor_name" value="{{ values.vendor_name or '' }}" placeholder="Vendor as printed on the PO">{{ msg('vendor_name') }}</label>
-    <label class="{{ f('document_total') }}">PO total (as printed) *<input name="document_total" value="{{ values.document_total or '' }}" placeholder="Amount, e.g. ₹1,24,500.00">{{ msg('document_total') }}</label>
+    <label class="{{ f('document_total') }}">PO total (as printed) *<input name="document_total" value="{{ values.document_total or '' }}" placeholder="e.g. 1,00,000.00">{{ msg('document_total') }}</label>
   </div>
 
   <h3>Line items</h3>
@@ -66,7 +66,7 @@
     </tbody>
   </table>
   <button type="button" class="button" id="add-row">+ Add line</button>
-  <p class="muted small">Amounts accept ₹1,24,500.00 · Rs. 124500 · INR 1,24,500 · 124,500. A blank line total is calculated as qty × unit price. Blank rows are ignored.</p>
+  <p class="muted small">Amounts accept ₹1,00,000.00 · Rs. 100000 · INR 1,00,000 · 100,000. Dates: type the day and month and the hyphens are added for you. A blank line total is calculated as qty × unit price. Blank rows are ignored.</p>
 
   {% if checks %}<h3>Checks</h3>{% include "_checks.html" %}<p class="muted small">Checks are run again on the server when you save and when you submit. A PO with a failed check can be saved as a draft but not submitted.</p>{% endif %}
 
